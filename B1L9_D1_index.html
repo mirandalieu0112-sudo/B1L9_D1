@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華語搶答大賽｜從……到…… / 先……再…… / 在 + V</title>
+
+  <!-- 載入 Tailwind CSS（用於快速建構響應式版面） -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- 載入繁體中文字型 Noto Sans TC，確保投影機與手機上字體清晰易讀 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       【顏色主題變數】
+       嚴格使用指定配色：
+       - 深海軍藍：#003060（主背景與按鈕深色文字）
+       - 亮青色：  #00FFFF（主要按鈕、邊框、計時條、亮點）
+       - 淺粉紫：  #FFBFFF（搶答高亮、獎勵、倒數提醒、排行亮點）
+       ============================================================ */
+    :root {
+      --navy: #003060;
+      --navy-dark: #002145;
+      --navy-card: #003b75;
+      --cyan: #00FFFF;
+      --pink: #FFBFFF;
+      --white: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--navy);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(0, 255, 255, 0.12) 0%, transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(255, 191, 255, 0.14) 0%, transparent 40%);
+      color: var(--white);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 霓虹邊框與卡片質感 */
+    .card-navy {
+      background-color: rgba(0, 48, 96, 0.88);
+      border: 2px solid rgba(0, 255, 255, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 15, 35, 0.45);
+    }
+
+    .card-pink {
+      background-color: rgba(0, 48, 96, 0.9);
+      border: 2px solid var(--pink);
+      box-shadow: 0 0 18px rgba(255, 191, 255, 0.28);
+    }
+
+    /* 主要亮青色按鈕 */
+    .btn-cyan {
+      background-color: var(--cyan);
+      color: var(--navy);
+      font-weight: 900;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 4px 0 #00a8a8, 0 0 16px rgba(0, 255, 255, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .btn-cyan:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .btn-cyan:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #00a8a8;
+    }
+
+    /* 次要淺粉紫按鈕 */
+    .btn-pink {
+      background-color: var(--pink);
+      color: var(--navy);
+      font-weight: 900;
+      border: 2px solid var(--pink);
+      box-shadow: 0 4px 0 #c97dc9, 0 0 16px rgba(255, 191, 255, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .btn-pink:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+    .btn-pink:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #c97dc9;
+    }
+
+    /* 外框按鈕（深底亮邊） */
+    .btn-outline-cyan {
+      background-color: rgba(0, 33, 69, 0.85);
+      color: var(--cyan);
+      font-weight: 700;
+      border: 2px solid var(--cyan);
+      transition: all 0.15s ease;
+    }
+    .btn-outline-cyan:hover:not(:disabled) {
+      background-color: rgba(0, 255, 255, 0.16);
+    }
+    .btn-outline-cyan:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-outline-pink {
+      background-color: rgba(0, 33, 69, 0.85);
+      color: var(--pink);
+      font-weight: 700;
+      border: 2px solid var(--pink);
+      transition: all 0.15s ease;
+    }
+    .btn-outline-pink:hover:not(:disabled) {
+      background-color: rgba(255, 191, 255, 0.16);
+    }
+
+    /* 選項按鈕樣式 */
+    .option-btn {
+      background-color: rgba(0, 33, 69, 0.92);
+      border: 2px solid rgba(0, 255, 255, 0.55);
+      color: var(--white);
+      transition: all 0.16s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background-color: rgba(0, 255, 255, 0.14);
+      transform: translateY(-2px);
+    }
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    /* 答對狀態 */
+    .option-correct {
+      background-color: var(--cyan) !important;
+      border-color: var(--white) !important;
+      color: var(--navy) !important;
+      box-shadow: 0 0 22px rgba(0, 255, 255, 0.65);
+    }
+
+    /* 答錯狀態 */
+    .option-wrong {
+      background-color: rgba(255, 191, 255, 0.22) !important;
+      border-color: var(--pink) !important;
+      color: var(--pink) !important;
+      opacity: 0.85;
+    }
+
+    /* 搶答選中狀態 */
+    .buzzer-active {
+      background-color: var(--pink) !important;
+      color: var(--navy) !important;
+      border-color: var(--white) !important;
+      box-shadow: 0 0 20px rgba(255, 191, 255, 0.75);
+      transform: scale(1.03);
+    }
+
+    /* 最後 5 秒倒數脈動動畫 */
+    @keyframes urgentPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+    .timer-urgent {
+      color: var(--pink) !important;
+      animation: urgentPulse 0.65s infinite;
+    }
+
+    /* 排行榜慶祝飄落紙屑動畫 */
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(540deg); opacity: 0.2; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      z-index: 40;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+
+    /* 浮動加分提示動畫 */
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-42px) scale(1.25); }
+    }
+    .score-pop {
+      animation: floatUp 0.9s ease-out forwards;
+    }
+
+    /* 捲軸美化 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--navy-dark);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 255, 255, 0.45);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#00FFFF] selection:text-[#003060]">
+
+  <!-- ============================================================
+       【頂部導覽列】顯示標題、音效開關、快速返回/看排行按鈕
+       ============================================================ -->
+  <header class="sticky top-0 z-30 bg-[#002145]/95 backdrop-blur-md border-b-2 border-[#00FFFF]/40">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-2xl sm:text-3xl select-none" aria-hidden="true">⚡</span>
+        <div class="truncate">
+          <h1 class="text-base sm:text-xl font-black tracking-wide text-[#00FFFF] truncate">
+            華語搶答大賽
+          </h1>
+          <p class="text-[11px] sm:text-xs text-[#FFBFFF] font-bold truncate">
+            從……到…… ｜ 先……再…… ｜ 在 + 動作
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- 音效開關按鈕 -->
+        <button
+          id="btnSoundToggle"
+          type="button"
+          onclick="toggleSound()"
+          class="btn-outline-cyan rounded-full px-3 py-2 text-xs sm:text-sm flex items-center gap-1.5 min-h-[42px]"
+          aria-label="切換聲音開關"
+        >
+          <span id="soundIcon">🔊</span>
+          <span id="soundText" class="hidden sm:inline">聲音開</span>
+        </button>
+
+        <!-- 遊戲中才顯示的按鈕：提早看排行榜 & 回首頁 -->
+        <button
+          id="btnHeaderRank"
+          type="button"
+          onclick="confirmEndEarly()"
+          class="hidden btn-outline-pink rounded-full px-3 py-2 text-xs sm:text-sm min-h-[42px]"
+        >
+          🏆 排行榜
+        </button>
+        <button
+          id="btnHeaderHome"
+          type="button"
+          onclick="confirmGoHome()"
+          class="hidden btn-outline-cyan rounded-full px-3 py-2 text-xs sm:text-sm min-h-[42px]"
+        >
+          🏠 設定
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-12">
+
+    <!-- ============================================================
+         【畫面一：遊戲設定與說明畫面】
+         ============================================================ -->
+    <section id="screenSetup" class="space-y-5">
+      <!-- 歡迎橫幅與遊戲怎麼玩（TBCL 1–2 級簡單說明） -->
+      <div class="card-navy rounded-3xl p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#00FFFF]/25 pb-4 mb-5">
+          <div>
+            <span class="inline-block bg-[#FFBFFF] text-[#003060] text-xs sm:text-sm font-black px-3 py-1 rounded-full mb-2">
+              TBCL 1–2 級入門遊戲
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white">
+              一起來搶答！🎯
+            </h2>
+          </div>
+          <div class="text-sm sm:text-base text-[#00FFFF] font-bold bg-[#002145] px-4 py-2.5 rounded-2xl border border-[#00FFFF]/40">
+            📝 一共有 <span id="totalQuestionBadge" class="text-[#FFBFFF] text-lg font-black">15</span> 題
+          </div>
+        </div>
+
+        <!-- 遊戲怎麼玩 -->
+        <div class="bg-[#002145]/80 rounded-2xl p-4 sm:p-5 border border-[#FFBFFF]/40 mb-5">
+          <h3 class="text-base sm:text-lg font-black text-[#FFBFFF] mb-2.5 flex items-center gap-2">
+            <span>📖</span> 遊戲怎麼玩？
+          </h3>
+          <ol class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm sm:text-base text-white/95 font-medium">
+            <li class="flex items-start gap-2">
+              <span class="bg-[#00FFFF] text-[#003060] font-black rounded-full w-6 h-6 flex items-center justify-center shrink-0 text-xs mt-0.5">1</span>
+              <span>看題目，哪一組先知道答案，就舉手搶答！</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="bg-[#00FFFF] text-[#003060] font-black rounded-full w-6 h-6 flex items-center justify-center shrink-0 text-xs mt-0.5">2</span>
+              <span>老師點「搶答的組」，再點 A、B、C、D 答案。</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="bg-[#00FFFF] text-[#003060] font-black rounded-full w-6 h-6 flex items-center justify-center shrink-0 text-xs mt-0.5">3</span>
+              <span>答對加 <strong class="text-[#00FFFF]">5 分</strong>！老師也可以隨時按 <strong class="text-[#FFBFFF]">+1 / -1</strong>。</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="bg-[#00FFFF] text-[#003060] font-black rounded-full w-6 h-6 flex items-center justify-center shrink-0 text-xs mt-0.5">4</span>
+              <span>全部答完，看哪一組分數最高拿第一名！🥇</span>
+            </li>
+          </ol>
+        </div>
+
+        <!-- 設定區：組數、時間、出題順序 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- 左側：組數與組名設定 -->
+          <div class="bg-[#002145]/75 rounded-2xl p-4 sm:p-5 border border-[#00FFFF]/35 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <label for="teamCountInput" class="text-base sm:text-lg font-black text-[#00FFFF]">
+                👥 有幾組？（2～8 組）
+              </label>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="changeTeamCount(-1)"
+                  class="btn-outline-cyan w-11 h-11 rounded-xl text-xl font-black flex items-center justify-center"
+                  aria-label="減少一組"
+                >−</button>
+                <input
+                  id="teamCountInput"
+                  type="number"
+                  min="2"
+                  max="8"
+                  value="4"
+                  onchange="setTeamCountFromInput(this.value)"
+                  class="w-16 h-11 text-center text-xl font-black rounded-xl bg-[#003060] text-white border-2 border-[#00FFFF] focus:outline-none focus:border-[#FFBFFF]"
+                />
+                <button
+                  type="button"
+                  onclick="changeTeamCount(1)"
+                  class="btn-outline-cyan w-11 h-11 rounded-xl text-xl font-black flex items-center justify-center"
+                  aria-label="增加一組"
+                >＋</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-xs sm:text-sm text-[#FFBFFF] font-bold mb-2">
+                ✏️ 可以改各組名字：
+              </p>
+              <div id="teamNameInputs" class="grid grid-cols-2 gap-2.5">
+                <!-- 由 JS 動態產生各組名稱輸入框 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側：每題秒數與順序設定 -->
+          <div class="bg-[#002145]/75 rounded-2xl p-4 sm:p-5 border border-[#00FFFF]/35 flex flex-col justify-between gap-5">
+            <div class="space-y-4">
+              <div>
+                <p class="text-base sm:text-lg font-black text-[#00FFFF] mb-2.5">
+                  ⏱️ 一題有幾秒？
+                </p>
+                <div class="grid grid-cols-3 gap-2.5" id="timeOptionGroup">
+                  <button type="button" onclick="selectTimeOption(15)" data-time="15" class="time-opt-btn rounded-xl py-3 text-base sm:text-lg font-black border-2 border-[#00FFFF]/50 bg-[#003060] text-white">
+                    15 秒
+                  </button>
+                  <button type="button" onclick="selectTimeOption(20)" data-time="20" class="time-opt-btn rounded-xl py-3 text-base sm:text-lg font-black border-2 border-[#00FFFF] bg-[#00FFFF] text-[#003060]">
+                    20 秒
+                  </button>
+                  <button type="button" onclick="selectTimeOption(30)" data-time="30" class="time-opt-btn rounded-xl py-3 text-base sm:text-lg font-black border-2 border-[#00FFFF]/50 bg-[#003060] text-white">
+                    30 秒
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <p class="text-base sm:text-lg font-black text-[#00FFFF] mb-2.5">
+                  🔀 題目順序
+                </p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button id="btnOrderNormal" type="button" onclick="setShuffleMode(false)" class="rounded-xl py-3 text-sm sm:text-base font-black border-2 border-[#00FFFF] bg-[#00FFFF] text-[#003060]">
+                    📋 照順序出題
+                  </button>
+                  <button id="btnOrderRandom" type="button" onclick="setShuffleMode(true)" class="rounded-xl py-3 text-sm sm:text-base font-black border-2 border-[#00FFFF]/50 bg-[#003060] text-white">
+                    🎲 隨機出題
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 開始遊戲大按鈕 -->
+            <button
+              type="button"
+              onclick="startGame()"
+              class="btn-cyan w-full py-4 rounded-2xl text-xl sm:text-2xl tracking-wider flex items-center justify-center gap-2"
+            >
+              <span>🚀</span> 開始遊戲！
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         【畫面二：遊戲搶答與記分畫面】
+         ============================================================ -->
+    <section id="screenGame" class="hidden space-y-4">
+
+      <!-- 上方狀態列：題號進度 + 倒數計時器與老師控制鍵 -->
+      <div class="card-navy rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <!-- 題號與語法標籤 -->
+          <div class="flex items-center flex-wrap gap-2">
+            <span id="questionCounter" class="bg-[#00FFFF] text-[#003060] font-black text-base sm:text-lg px-4 py-1.5 rounded-full">
+              第 1 / 15 題
+            </span>
+            <span id="questionGrammarBadge" class="bg-[#FFBFFF] text-[#003060] font-black text-xs sm:text-sm px-3 py-1.5 rounded-full">
+              從……到……
+            </span>
+            <span id="questionTypeBadge" class="bg-[#002145] text-[#00FFFF] border border-[#00FFFF]/50 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-full">
+              填空
+            </span>
+          </div>
+
+          <!-- 倒數計時器控制列（老師可隨時暫停、繼續、重設） -->
+          <div class="flex items-center justify-between md:justify-end gap-2.5 flex-wrap">
+            <div class="flex items-center gap-2 bg-[#002145] px-4 py-1.5 rounded-2xl border-2 border-[#00FFFF]/60">
+              <span class="text-lg">⏱️</span>
+              <span id="timerDisplay" class="text-2xl sm:text-3xl font-black text-[#00FFFF] tabular-nums min-w-[3.2rem] text-center">
+                20
+              </span>
+              <span class="text-xs sm:text-sm text-white/80 font-bold">秒</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="btnTimerToggle"
+                type="button"
+                onclick="toggleTimerPause()"
+                class="btn-outline-cyan rounded-xl px-3.5 py-2.5 text-sm font-black min-h-[44px]"
+              >
+                ⏸️ 暫停
+              </button>
+              <button
+                type="button"
+                onclick="resetTimer()"
+                class="btn-outline-pink rounded-xl px-3.5 py-2.5 text-sm font-black min-h-[44px]"
+              >
+                🔄 重設
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 動態倒數進度條 -->
+        <div class="w-full h-3.5 bg-[#002145] rounded-full overflow-hidden mt-3.5 border border-[#00FFFF]/30">
+          <div
+            id="timerBar"
+            class="h-full bg-[#00FFFF] transition-all duration-300 rounded-full"
+            style="width: 100%;"
+          ></div>
+        </div>
+      </div>
+
+      <!-- 主遊戲區：左側題目與選項 + 右側/下方即時記分板 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- 題目、搶答區、選項、答案解說（桌面占 8 欄） -->
+        <div class="lg:col-span-8 space-y-4">
+
+          <!-- 題目卡片 -->
+          <div class="card-navy rounded-3xl p-5 sm:p-7 text-center relative overflow-hidden">
+            <div id="questionEmoji" class="text-4xl sm:text-5xl mb-3 select-none" aria-hidden="true">
+              🏫
+            </div>
+            <p id="questionPrompt" class="text-xl sm:text-3xl font-black text-white leading-relaxed tracking-wide">
+              題目載入中……
+            </p>
+            <!-- 時間到提示橫幅 -->
+            <div id="timeUpBanner" class="hidden mt-4 inline-block bg-[#FFBFFF] text-[#003060] font-black text-base sm:text-lg px-5 py-2 rounded-full animate-bounce">
+              ⏰ 時間到了！可以按「看答案」喔！
+            </div>
+          </div>
+
+          <!-- 搶答選組區 -->
+          <div class="card-pink rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <p class="text-sm sm:text-base font-black text-[#FFBFFF] flex items-center gap-1.5">
+                <span>🔔</span> 誰先搶答？點選組別（答對 +5 分）：
+              </p>
+              <span id="selectedTeamLabel" class="text-xs sm:text-sm font-bold text-[#00FFFF] bg-[#002145] px-3 py-1 rounded-full border border-[#00FFFF]/40">
+                還沒選組
+              </span>
+            </div>
+            <div id="buzzerTeamGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <!-- 由 JS 動態產生各組搶答按鈕 -->
+            </div>
+          </div>
+
+          <!-- 四個大按鈕選項（A、B、C、D） -->
+          <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- 由 JS 動態產生選項按鈕 -->
+          </div>
+
+          <!-- 作答結果與正確答案解說區 -->
+          <div id="feedbackBox" class="hidden rounded-3xl p-5 border-2 bg-[#002145]/95 transition-all">
+            <div class="flex items-start gap-3">
+              <div id="feedbackIcon" class="text-3xl sm:text-4xl shrink-0">🎉</div>
+              <div class="space-y-1.5 flex-1">
+                <h3 id="feedbackTitle" class="text-lg sm:text-xl font-black text-[#00FFFF]">
+                  答對了！
+                </h3>
+                <p id="feedbackCorrectAnswer" class="text-base sm:text-lg font-black text-white">
+                  正確答案：
+                </p>
+                <p id="feedbackExplain" class="text-sm sm:text-base text-[#FFBFFF] font-bold leading-relaxed">
+                  小提示：
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 老師操作按鈕列：看答案 / 下一題 -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+            <button
+              id="btnRevealAnswer"
+              type="button"
+              onclick="revealAnswer()"
+              class="btn-outline-pink rounded-2xl px-6 py-3.5 text-base sm:text-lg font-black min-h-[52px]"
+            >
+              💡 看答案
+            </button>
+
+            <button
+              id="btnNextQuestion"
+              type="button"
+              onclick="nextQuestion()"
+              class="btn-cyan rounded-2xl px-8 py-3.5 text-base sm:text-lg font-black min-h-[52px] sm:min-w-[200px]"
+            >
+              下一題 ➡️
+            </button>
+          </div>
+        </div>
+
+        <!-- 即時記分板（桌面占 4 欄，手機在下方） -->
+        <aside class="lg:col-span-4 card-navy rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between border-b border-[#00FFFF]/30 pb-3 mb-3.5">
+            <h3 class="text-lg sm:text-xl font-black text-[#00FFFF] flex items-center gap-2">
+              <span>📊</span> 現在分數
+            </h3>
+            <span class="text-xs text-[#FFBFFF] font-bold">老師可按 +1 / -1</span>
+          </div>
+
+          <div id="scoreboardList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+            <!-- 由 JS 動態產生各組分數卡片 -->
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+    <!-- ============================================================
+         【畫面三：遊戲結束排行榜】
+         ============================================================ -->
+    <section id="screenLeaderboard" class="hidden space-y-5">
+      <div class="card-pink rounded-3xl p-6 sm:p-8 text-center">
+        <div class="text-5xl sm:text-6xl mb-2 select-none">🏆</div>
+        <h2 class="text-2xl sm:text-4xl font-black text-[#00FFFF] mb-2">
+          遊戲結束！排行榜
+        </h2>
+        <p id="winnerAnnouncement" class="text-lg sm:text-2xl font-black text-[#FFBFFF] mb-6">
+          恭喜第一名！
+        </p>
+
+        <!-- 排名清單 -->
+        <div id="leaderboardList" class="max-w-2xl mx-auto space-y-3 text-left mb-7">
+          <!-- 由 JS 動態產生排行卡片 -->
+        </div>
+
+        <!-- 結束後操作按鈕 -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <button
+            type="button"
+            onclick="playAgainSameTeams()"
+            class="btn-cyan w-full sm:w-auto px-8 py-4 rounded-2xl text-lg sm:text-xl"
+          >
+            🔄 再玩一次
+          </button>
+          <button
+            type="button"
+            onclick="goToSetupScreen()"
+            class="btn-pink w-full sm:w-auto px-8 py-4 rounded-2xl text-lg sm:text-xl"
+          >
+            ⚙️ 重新設定
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       【自訂確認彈窗】（取代瀏覽器原生 confirm / alert，手機更美觀）
+       ============================================================ -->
+  <div id="customModal" class="hidden fixed inset-0 z-50 bg-[#00152e]/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-pink rounded-3xl max-w-sm w-full p-6 text-center space-y-4">
+      <div id="modalEmoji" class="text-4xl">🤔</div>
+      <h3 id="modalTitle" class="text-xl font-black text-[#00FFFF]">確定嗎？</h3>
+      <p id="modalMessage" class="text-base text-white/95 font-medium">要現在離開嗎？</p>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button
+          type="button"
+          onclick="closeModal()"
+          class="btn-outline-cyan rounded-2xl py-3 text-base font-black"
+        >
+          取消
+        </button>
+        <button
+          id="modalConfirmBtn"
+          type="button"
+          class="btn-pink rounded-2xl py-3 text-base font-black"
+        >
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       【教師使用與修改說明】
+       1. 題庫位置：下方 `BASE_QUESTIONS` 陣列共 15 題，涵蓋：
+          - 「從……到……」（5 題）
+          - 「先……再……」（5 題）
+          - 「在 + 動作」（5 題）
+          全部詞彙均控制在 TBCL 1–2 級（入門）範圍。
+       2. 如何新增或修改題目：
+          直接編輯 `BASE_QUESTIONS` 裡的物件即可：
+          - grammar：語法標籤（如 '從……到……'）
+          - type：題型標籤（'填空'、'看情況選句子'、'完成句子'）
+          - emoji：幫助學生理解題意的圖示
+          - prompt：題目文字
+          - options：4 個選項陣列（A、B、C、D）
+          - answerIndex：正確答案索引（0=A, 1=B, 2=C, 3=D）
+          - explain：給入門學生的超簡單中文說明
+       3. 遊戲操作：
+          - 遊戲開始前可設定 2～8 組、修改組名、選擇每題 15/20/30 秒。
+          - 遊戲中可點擊「搶答組別」再點答案，答對自動加 5 分；
+            老師也可隨時點記分板的「+1」「-1」手動調整分數。
+          - 倒數計時器可隨時「暫停」、「繼續」、「重設」。
+       ===================================================================== */
+
+    // ==================== 1. 題庫資料（15 題，TBCL 1–2 級） ====================
+    const BASE_QUESTIONS = [
+      // ----- 語法點一：從……到……（表示一段時間） -----
+      {
+        grammar: "從……到……",
+        type: "填空",
+        emoji: "🏫",
+        prompt: "我＿＿星期一＿＿星期五去學校。",
+        options: ["先……再……", "從……到……", "在……到……", "從……再……"],
+        answerIndex: 1,
+        explain: "「從星期一到星期五」說的是一段時間。"
+      },
+      {
+        grammar: "從……到……",
+        type: "填空",
+        emoji: "⏰",
+        prompt: "爸爸＿＿早上八點＿＿中午十二點工作。",
+        options: ["從……到……", "先……到……", "在……再……", "到……從……"],
+        answerIndex: 0,
+        explain: "「從早上八點到中午十二點」表示工作時間。"
+      },
+      {
+        grammar: "從……到……",
+        type: "完成句子",
+        emoji: "🧥",
+        prompt: "這裡冬天很冷，＿＿＿＿，我都穿外套。",
+        options: [
+          "先一月再三月",
+          "在一月到三月",
+          "從一月到三月",
+          "到一月從三月"
+        ],
+        answerIndex: 2,
+        explain: "「從一月到三月」表示這三個月的時間。"
+      },
+      {
+        grammar: "從……到……",
+        type: "看情況選句子",
+        emoji: "🌧️",
+        prompt: "今天下雨，明天也下雨。哪一句對？",
+        options: [
+          "從今天到明天都會下雨。",
+          "先今天再明天都會下雨。",
+          "在今天到明天都會下雨。",
+          "到今天從明天都會下雨。"
+        ],
+        answerIndex: 0,
+        explain: "「從今天到明天」表示今天和明天這段時間。"
+      },
+      {
+        grammar: "從……到……",
+        type: "完成句子",
+        emoji: "🎵",
+        prompt: "姐姐下午兩點開始聽音樂，四點不聽了。姐姐＿＿＿＿聽音樂。",
+        options: [
+          "先下午兩點再四點",
+          "從下午兩點到四點",
+          "在下午兩點在四點",
+          "到下午兩點從四點"
+        ],
+        answerIndex: 1,
+        explain: "開始是「從」，結束是「到」：從下午兩點到四點。"
+      },
+
+      // ----- 語法點二：先……再……（表示動作順序） -----
+      {
+        grammar: "先……再……",
+        type: "填空",
+        emoji: "🧼🍚",
+        prompt: "吃飯以前，我們要＿＿洗手，＿＿吃飯。",
+        options: ["從……到……", "在……再……", "先……再……", "先……到……"],
+        answerIndex: 2,
+        explain: "「先洗手，再吃飯」表示第一個做洗手，第二個做吃飯。"
+      },
+      {
+        grammar: "先……再……",
+        type: "填空",
+        emoji: "✏️📺",
+        prompt: "弟弟回家以後，＿＿寫字，＿＿看電視。",
+        options: ["先……再……", "從……到……", "再……先……", "在……在……"],
+        answerIndex: 0,
+        explain: "先做第一件事（寫字），再做第二件事（看電視）。"
+      },
+      {
+        grammar: "先……再……",
+        type: "看情況選句子",
+        emoji: "🥪🏫",
+        prompt: "妹妹早上吃早餐，吃完就去學校。哪一句對？",
+        options: [
+          "妹妹從吃早餐到去學校。",
+          "妹妹先去學校，再吃早餐。",
+          "妹妹在吃早餐，在去學校。",
+          "妹妹先吃早餐，再去學校。"
+        ],
+        answerIndex: 3,
+        explain: "早上第一件事是吃早餐，第二件事是去學校。"
+      },
+      {
+        grammar: "先……再……",
+        type: "完成句子",
+        emoji: "💧💊",
+        prompt: "醫生說，你生病了，＿＿＿＿。",
+        options: [
+          "從喝水到吃藥",
+          "先喝水，再吃藥",
+          "在喝水，到吃藥",
+          "再喝水，先吃藥"
+        ],
+        answerIndex: 1,
+        explain: "「先喝水，再吃藥」說清楚動作的順序。"
+      },
+      {
+        grammar: "先……再……",
+        type: "看情況選句子",
+        emoji: "🛍️🏠",
+        prompt: "媽媽要去買東西，買完就回家。怎麼說？",
+        options: [
+          "媽媽先回家，再買東西。",
+          "媽媽從買東西到回家。",
+          "媽媽先買東西，再回家。",
+          "媽媽在買東西，到回家。"
+        ],
+        answerIndex: 2,
+        explain: "「先買東西，再回家」表示買完東西以後回家。"
+      },
+
+      // ----- 語法點三：在 + 動作（表示正在進行） -----
+      {
+        grammar: "在 + 動作",
+        type: "填空",
+        emoji: "📖",
+        prompt: "你看！哥哥現在＿＿看書。",
+        options: ["從", "在", "先", "到"],
+        answerIndex: 1,
+        explain: "「在 + 動作」表示現在正在做這件事：哥哥在看書。"
+      },
+      {
+        grammar: "在 + 動作",
+        type: "填空",
+        emoji: "🍳",
+        prompt: "晚上六點了，媽媽＿＿做飯，很香！",
+        options: ["先", "再", "在", "從"],
+        answerIndex: 2,
+        explain: "「媽媽在做飯」表示媽媽現在正在煮晚餐。"
+      },
+      {
+        grammar: "在 + 動作",
+        type: "看情況選句子",
+        emoji: "😴",
+        prompt: "弟弟現在閉著眼睛在床上休息。哪一句對？",
+        options: [
+          "不要說話，弟弟在睡覺。",
+          "不要說話，弟弟從睡覺。",
+          "不要說話，弟弟到睡覺。",
+          "不要說話，弟弟再睡覺。"
+        ],
+        answerIndex: 0,
+        explain: "「弟弟在睡覺」表示他現在正在睡覺。"
+      },
+      {
+        grammar: "在 + 動作",
+        type: "完成句子",
+        emoji: "🎧",
+        prompt: "問：你現在做什麼？\n答：＿＿＿＿，很好聽！",
+        options: [
+          "我從聽音樂",
+          "我先聽音樂",
+          "我到聽音樂",
+          "我在聽音樂"
+        ],
+        answerIndex: 3,
+        explain: "問「現在做什麼」，回答用「我在 + 動作」。"
+      },
+      {
+        grammar: "在 + 動作",
+        type: "完成句子",
+        emoji: "📞",
+        prompt: "請等一下，爸爸現在＿＿＿＿，等一下找你。",
+        options: [
+          "在打電話",
+          "先打電話",
+          "從打電話",
+          "到打電話"
+        ],
+        answerIndex: 0,
+        explain: "「在打電話」表示爸爸現在正在講電話。"
+      }
+    ];
+
+    // ==================== 2. 遊戲狀態管理 ====================
+    const state = {
+      teamCount: 4,
+      teams: [],              // [{ id, name, score }]
+      timePerQuestion: 20,    // 每題秒數（15 / 20 / 30）
+      shuffleQuestions: false,
+      questions: [],
+      currentIndex: 0,
+      selectedTeamId: null,   // 目前搶答的組別 ID
+      questionAnswered: false,
+      timeLeft: 20,
+      timerInterval: null,
+      isTimerPaused: false,
+      soundEnabled: true,
+      pointsPerCorrect: 5     // 搶答答對自動加分
+    };
+
+    // ==================== 3. Web Audio API 音效引擎（免外部音檔） ====================
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    /** 播放單一音符工具函式 */
+    function playTone(freq, duration, type = 'sine', volume = 0.2, startTimeOffset = 0) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime + startTimeOffset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {
+        // 忽略瀏覽器未解鎖音效的例外
+      }
+    }
+
+    /** 搶答音效：清脆上升雙音 */
+    function playBuzzerSound() {
+      playTone(587.33, 0.12, 'triangle', 0.25, 0);
+      playTone(880, 0.22, 'triangle', 0.28, 0.08);
+    }
+
+    /** 答對歡呼音：明亮大三和弦上行 */
+    function playCorrectSound() {
+      playTone(523.25, 0.14, 'triangle', 0.24, 0);
+      playTone(659.25, 0.14, 'triangle', 0.24, 0.1);
+      playTone(783.99, 0.16, 'triangle', 0.24, 0.2);
+      playTone(1046.5, 0.35, 'triangle', 0.28, 0.3);
+    }
+
+    /** 答錯提示音：柔和低沉雙音 */
+    function playWrongSound() {
+      playTone(300, 0.18, 'sawtooth', 0.14, 0);
+      playTone(220, 0.28, 'sawtooth', 0.14, 0.16);
+    }
+
+    /** 最後 5 秒倒數滴答聲 */
+    function playTickSound() {
+      playTone(950, 0.07, 'sine', 0.18, 0);
+    }
+
+    /** 時間到鈴聲 */
+    function playTimeUpSound() {
+      playTone(660, 0.18, 'square', 0.15, 0);
+      playTone(520, 0.18, 'square', 0.15, 0.2);
+      playTone(440, 0.4, 'square', 0.16, 0.4);
+    }
+
+    /** 排行榜勝利慶祝音樂 */
+    function playFanfareSound() {
+      const notes = [
+        { f: 523.25, t: 0, d: 0.15 },
+        { f: 659.25, t: 0.14, d: 0.15 },
+        { f: 783.99, t: 0.28, d: 0.15 },
+        { f: 1046.5, t: 0.42, d: 0.25 },
+        { f: 783.99, t: 0.68, d: 0.15 },
+        { f: 1046.5, t: 0.84, d: 0.5 }
+      ];
+      notes.forEach(n => playTone(n.f, n.d, 'triangle', 0.24, n.t));
+    }
+
+    /** 手動加減分輕點音 */
+    function playScoreClick(isPlus) {
+      playTone(isPlus ? 740 : 360, 0.09, 'sine', 0.16, 0);
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundText').textContent = state.soundEnabled ? '聲音開' : '聲音關';
+      if (state.soundEnabled) {
+        playScoreClick(true);
+      }
+    }
+
+    // ==================== 4. 設定畫面功能 ====================
+    function initSetup() {
+      document.getElementById('totalQuestionBadge').textContent = BASE_QUESTIONS.length;
+      renderTeamNameInputs();
+    }
+
+    function changeTeamCount(delta) {
+      const next = Math.min(8, Math.max(2, state.teamCount + delta));
+      state.teamCount = next;
+      document.getElementById('teamCountInput').value = next;
+      renderTeamNameInputs();
+    }
+
+    function setTeamCountFromInput(val) {
+      let parsed = parseInt(val, 10);
+      if (isNaN(parsed)) parsed = 4;
+      parsed = Math.min(8, Math.max(2, parsed));
+      state.teamCount = parsed;
+      document.getElementById('teamCountInput').value = parsed;
+      renderTeamNameInputs();
+    }
+
+    /** 產生各組名稱輸入框，並保留老師已經改好的名稱 */
+    function renderTeamNameInputs() {
+      const container = document.getElementById('teamNameInputs');
+      const existingValues = [];
+      container.querySelectorAll('input').forEach(inp => existingValues.push(inp.value));
+
+      container.innerHTML = '';
+      for (let i = 0; i < state.teamCount; i++) {
+        const defaultName = existingValues[i] && existingValues[i].trim() !== ''
+          ? existingValues[i]
+          : `第 ${i + 1} 組`;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 12;
+        input.value = defaultName;
+        input.placeholder = `第 ${i + 1} 組`;
+        input.className = 'team-name-field w-full rounded-xl px-3 py-2.5 bg-[#003060] text-white font-bold text-sm sm:text-base border-2 border-[#00FFFF]/40 focus:border-[#FFBFFF] focus:outline-none';
+        container.appendChild(input);
+      }
+    }
+
+    function selectTimeOption(seconds) {
+      state.timePerQuestion = seconds;
+      document.querySelectorAll('.time-opt-btn').forEach(btn => {
+        const isSelected = parseInt(btn.dataset.time, 10) === seconds;
+        if (isSelected) {
+          btn.className = 'time-opt-btn rounded-xl py-3 text-base sm:text-lg font-black border-2 border-[#00FFFF] bg-[#00FFFF] text-[#003060]';
+        } else {
+          btn.className = 'time-opt-btn rounded-xl py-3 text-base sm:text-lg font-black border-2 border-[#00FFFF]/50 bg-[#003060] text-white';
+        }
+      });
+    }
+
+    function setShuffleMode(isRandom) {
+      state.shuffleQuestions = isRandom;
+      const btnNormal = document.getElementById('btnOrderNormal');
+      const btnRandom = document.getElementById('btnOrderRandom');
+      if (isRandom) {
+        btnRandom.className = 'rounded-xl py-3 text-sm sm:text-base font-black border-2 border-[#00FFFF] bg-[#00FFFF] text-[#003060]';
+        btnNormal.className = 'rounded-xl py-3 text-sm sm:text-base font-black border-2 border-[#00FFFF]/50 bg-[#003060] text-white';
+      } else {
+        btnNormal.className = 'rounded-xl py-3 text-sm sm:text-base font-black border-2 border-[#00FFFF] bg-[#00FFFF] text-[#003060]';
+        btnRandom.className = 'rounded-xl py-3 text-sm sm:text-base font-black border-2 border-[#00FFFF]/50 bg-[#003060] text-white';
+      }
+    }
+
+    // ==================== 5. 開始遊戲與畫面切換 ====================
+    function startGame() {
+      // 解鎖手機瀏覽器音效
+      getAudioContext();
+      playBuzzerSound();
+
+      // 收集組別資料
+      const nameFields = document.querySelectorAll('.team-name-field');
+      state.teams = [];
+      nameFields.forEach((field, idx) => {
+        const cleanName = field.value.trim() || `第 ${idx + 1} 組`;
+        state.teams.push({
+          id: idx,
+          name: cleanName,
+          score: 0
+        });
+      });
+
+      prepareQuestionList();
+      showScreen('game');
+      loadQuestion(0);
+    }
+
+    function prepareQuestionList() {
+      const cloned = BASE_QUESTIONS.map(q => ({ ...q }));
+      if (state.shuffleQuestions) {
+        for (let i = cloned.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cloned[i], cloned[j]] = [cloned[j], cloned[i]];
+        }
+      }
+      state.questions = cloned;
+      state.currentIndex = 0;
+    }
+
+    function showScreen(screenName) {
+      document.getElementById('screenSetup').classList.toggle('hidden', screenName !== 'setup');
+      document.getElementById('screenGame').classList.toggle('hidden', screenName !== 'game');
+      document.getElementById('screenLeaderboard').classList.toggle('hidden', screenName !== 'leaderboard');
+
+      const inGame = screenName === 'game';
+      document.getElementById('btnHeaderRank').classList.toggle('hidden', !inGame);
+      document.getElementById('btnHeaderHome').classList.toggle('hidden', !inGame);
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 6. 題目載入、搶答與作答邏輯 ====================
+    function loadQuestion(index) {
+      stopTimer();
+      state.currentIndex = index;
+      state.selectedTeamId = null;
+      state.questionAnswered = false;
+
+      const q = state.questions[index];
+      const total = state.questions.length;
+
+      // 更新題號與標籤
+      document.getElementById('questionCounter').textContent = `第 ${index + 1} / ${total} 題`;
+      document.getElementById('questionGrammarBadge').textContent = q.grammar;
+      document.getElementById('questionTypeBadge').textContent = q.type;
+      document.getElementById('questionEmoji').textContent = q.emoji;
+      document.getElementById('questionPrompt').innerHTML = escapeHtml(q.prompt).replace(/\n/g, '<br/>');
+
+      // 隱藏提示橫幅與回饋卡片
+      document.getElementById('timeUpBanner').classList.add('hidden');
+      document.getElementById('feedbackBox').classList.add('hidden');
+
+      // 更新按鈕文字（最後一題顯示看排行榜）
+      const btnNext = document.getElementById('btnNextQuestion');
+      btnNext.textContent = (index === total - 1) ? '🏆 看排行榜' : '下一題 ➡️';
+
+      // 啟用看答案按鈕
+      const btnReveal = document.getElementById('btnRevealAnswer');
+      btnReveal.disabled = false;
+      btnReveal.classList.remove('opacity-50');
+
+      renderBuzzerButtons();
+      renderOptions(q);
+      renderScoreboard();
+      startTimer();
+    }
+
+    /** 繪製搶答組別按鈕 */
+    function renderBuzzerButtons() {
+      const grid = document.getElementById('buzzerTeamGrid');
+      grid.innerHTML = '';
+
+      state.teams.forEach(team => {
+        const isSelected = state.selectedTeamId === team.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectBuzzerTeam(team.id);
+        btn.className = `rounded-2xl px-3 py-3 text-sm sm:text-base font-black border-2 transition-all min-h-[48px] truncate ${
+          isSelected
+            ? 'buzzer-active'
+            : 'bg-[#002145] text-white border-[#00FFFF]/45 hover:border-[#FFBFFF]'
+        }`;
+        btn.textContent = isSelected ? `🔔 ${team.name}` : team.name;
+        grid.appendChild(btn);
+      });
+
+      const label = document.getElementById('selectedTeamLabel');
+      if (state.selectedTeamId !== null) {
+        const activeTeam = state.teams.find(t => t.id === state.selectedTeamId);
+        label.textContent = `現在搶答：${activeTeam.name}`;
+        label.className = 'text-xs sm:text-sm font-black text-[#003060] bg-[#FFBFFF] px-3 py-1 rounded-full';
+      } else {
+        label.textContent = '還沒選組';
+        label.className = 'text-xs sm:text-sm font-bold text-[#00FFFF] bg-[#002145] px-3 py-1 rounded-full border border-[#00FFFF]/40';
+      }
+    }
+
+    function selectBuzzerTeam(teamId) {
+      if (state.selectedTeamId === teamId) {
+        state.selectedTeamId = null;
+      } else {
+        state.selectedTeamId = teamId;
+        playBuzzerSound();
+      }
+      renderBuzzerButtons();
+      renderScoreboard();
+    }
+
+    /** 繪製 A、B、C、D 選項按鈕 */
+    function renderOptions(q) {
+      const grid = document.getElementById('optionsGrid');
+      grid.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.index = idx;
+        btn.onclick = () => handleOptionClick(idx);
+        btn.className = 'option-btn rounded-2xl p-4 sm:p-5 text-left flex items-center gap-3.5 min-h-[68px]';
+        btn.innerHTML = `
+          <span class="w-10 h-10 rounded-xl bg-[#00FFFF] text-[#003060] font-black text-lg flex items-center justify-center shrink-0">
+            ${letters[idx]}
+          </span>
+          <span class="text-base sm:text-xl font-bold leading-snug">${escapeHtml(optText)}</span>
+        `;
+        grid.appendChild(btn);
+      });
+    }
+
+    /** 點擊選項後立即判定對錯並顯示正確答案 */
+    function handleOptionClick(chosenIndex) {
+      if (state.questionAnswered) return;
+      state.questionAnswered = true;
+      stopTimer();
+
+      const q = state.questions[state.currentIndex];
+      const isCorrect = chosenIndex === q.answerIndex;
+      const letters = ['A', 'B', 'C', 'D'];
+
+      // 標記選項視覺樣式
+      const buttons = document.querySelectorAll('#optionsGrid button');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.answerIndex) {
+          btn.classList.add('option-correct');
+        } else if (idx === chosenIndex && !isCorrect) {
+          btn.classList.add('option-wrong');
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      // 停用「看答案」按鈕
+      const btnReveal = document.getElementById('btnRevealAnswer');
+      btnReveal.disabled = true;
+      btnReveal.classList.add('opacity-50');
+
+      let titleText = '';
+      let iconText = '';
+
+      if (isCorrect) {
+        playCorrectSound();
+        iconText = '🎉';
+        if (state.selectedTeamId !== null) {
+          const team = state.teams.find(t => t.id === state.selectedTeamId);
+          team.score += state.pointsPerCorrect;
+          titleText = `答對了！${team.name} ＋${state.pointsPerCorrect} 分！`;
+          renderScoreboard(team.id, `+${state.pointsPerCorrect}`);
+        } else {
+          titleText = '答對了！很棒！';
+        }
+      } else {
+        playWrongSound();
+        iconText = '💡';
+        if (state.selectedTeamId !== null) {
+          const team = state.teams.find(t => t.id === state.selectedTeamId);
+          titleText = `${team.name} 答錯了，沒關係，看正確答案！`;
+        } else {
+          titleText = '答錯了，我們來看正確答案！';
+        }
+      }
+
+      showFeedbackBox(
+        iconText,
+        titleText,
+        `正確答案：${letters[q.answerIndex]}. ${q.options[q.answerIndex]}`,
+        q.explain,
+        isCorrect
+      );
+    }
+
+    /** 老師點擊「看答案」直接顯示正確答案（不自動加分） */
+    function revealAnswer() {
+      if (state.questionAnswered) return;
+      state.questionAnswered = true;
+      stopTimer();
+      playScoreClick(true);
+
+      const q = state.questions[state.currentIndex];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      document.querySelectorAll('#optionsGrid button').forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.answerIndex) {
+          btn.classList.add('option-correct');
+        } else {
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      const btnReveal = document.getElementById('btnRevealAnswer');
+      btnReveal.disabled = true;
+      btnReveal.classList.add('opacity-50');
+
+      showFeedbackBox(
+        '📌',
+        '一起看答案！',
+        `正確答案：${letters[q.answerIndex]}. ${q.options[q.answerIndex]}`,
+        q.explain,
+        true
+      );
+    }
+
+    function showFeedbackBox(icon, title, answerText, explainText, isPositive) {
+      const box = document.getElementById('feedbackBox');
+      box.classList.remove('hidden', 'border-[#00FFFF]', 'border-[#FFBFFF]');
+      box.classList.add(isPositive ? 'border-[#00FFFF]' : 'border-[#FFBFFF]');
+
+      document.getElementById('feedbackIcon').textContent = icon;
+      document.getElementById('feedbackTitle').textContent = title;
+      document.getElementById('feedbackTitle').className = isPositive
+        ? 'text-lg sm:text-xl font-black text-[#00FFFF]'
+        : 'text-lg sm:text-xl font-black text-[#FFBFFF]';
+      document.getElementById('feedbackCorrectAnswer').textContent = answerText;
+      document.getElementById('feedbackExplain').textContent = `👉 ${explainText}`;
+    }
+
+    function nextQuestion() {
+      if (state.currentIndex < state.questions.length - 1) {
+        loadQuestion(state.currentIndex + 1);
+      } else {
+        showLeaderboard();
+      }
+    }
+
+    // ==================== 7. 倒數計時器（可手動暫停、繼續、重設） ====================
+    function startTimer() {
+      stopTimer();
+      state.timeLeft = state.timePerQuestion;
+      state.isTimerPaused = false;
+      updateTimerUI();
+      updateTimerPauseButton();
+
+      state.timerInterval = setInterval(() => {
+        if (state.isTimerPaused) return;
+        state.timeLeft -= 1;
+
+        if (state.timeLeft > 0 && state.timeLeft <= 5) {
+          playTickSound();
+        }
+
+        updateTimerUI();
+
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          playTimeUpSound();
+          document.getElementById('timeUpBanner').classList.remove('hidden');
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function toggleTimerPause() {
+      // 如果計時器已經結束（歸零或已作答），點擊不啟動空計時，提示按重設
+      if (!state.timerInterval) return;
+      state.isTimerPaused = !state.isTimerPaused;
+      updateTimerPauseButton();
+      playScoreClick(!state.isTimerPaused);
+    }
+
+    function resetTimer() {
+      document.getElementById('timeUpBanner').classList.add('hidden');
+      startTimer();
+      playScoreClick(true);
+    }
+
+    function updateTimerPauseButton() {
+      const btn = document.getElementById('btnTimerToggle');
+      btn.textContent = state.isTimerPaused ? '▶️ 繼續' : '⏸️ 暫停';
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById('timerDisplay');
+      const bar = document.getElementById('timerBar');
+      const safeLeft = Math.max(0, state.timeLeft);
+      const pct = (safeLeft / state.timePerQuestion) * 100;
+
+      display.textContent = safeLeft;
+      bar.style.width = `${pct}%`;
+
+      if (safeLeft <= 5 && safeLeft > 0) {
+        display.classList.add('timer-urgent');
+        bar.style.backgroundColor = '#FFBFFF';
+      } else if (safeLeft === 0) {
+        display.classList.remove('timer-urgent');
+        display.style.color = '#FFBFFF';
+        bar.style.backgroundColor = '#FFBFFF';
+      } else {
+        display.classList.remove('timer-urgent');
+        display.style.color = '#00FFFF';
+        bar.style.backgroundColor = '#00FFFF';
+      }
+    }
+
+    // ==================== 8. 即時記分板與老師手動 +1 / -1 ====================
+    function renderScoreboard(popTeamId = null, popText = '') {
+      const list = document.getElementById('scoreboardList');
+      list.innerHTML = '';
+
+      state.teams.forEach(team => {
+        const isActive = state.selectedTeamId === team.id;
+        const card = document.createElement('div');
+        card.className = `relative rounded-2xl p-3 border-2 flex items-center justify-between gap-2 transition-all ${
+          isActive
+            ? 'bg-[#FFBFFF]/20 border-[#FFBFFF]'
+            : 'bg-[#002145]/90 border-[#00FFFF]/35'
+        }`;
+
+        card.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="text-sm sm:text-base font-black text-white truncate flex items-center gap-1.5">
+              ${isActive ? '<span>🔔</span>' : ''}
+              <span>${escapeHtml(team.name)}</span>
+            </div>
+            <div class="text-xl sm:text-2xl font-black text-[#00FFFF] tabular-nums">
+              ${team.score} <span class="text-xs text-white/75 font-bold">分</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="adjustScore(${team.id}, -1)"
+              class="w-11 h-11 rounded-xl bg-[#003060] border-2 border-[#FFBFFF]/70 text-[#FFBFFF] font-black text-base hover:bg-[#FFBFFF] hover:text-[#003060] transition-colors"
+              aria-label="${escapeHtml(team.name)} 減 1 分"
+            >-1</button>
+            <button
+              type="button"
+              onclick="adjustScore(${team.id}, 1)"
+              class="w-11 h-11 rounded-xl bg-[#003060] border-2 border-[#00FFFF] text-[#00FFFF] font-black text-base hover:bg-[#00FFFF] hover:text-[#003060] transition-colors"
+              aria-label="${escapeHtml(team.name)} 加 1 分"
+            >+1</button>
+          </div>
+        `;
+
+        // 顯示浮動加分特效
+        if (popTeamId === team.id && popText) {
+          const badge = document.createElement('span');
+          badge.className = 'score-pop absolute right-14 -top-2 bg-[#FFBFFF] text-[#003060] font-black text-sm px-2.5 py-0.5 rounded-full pointer-events-none';
+          badge.textContent = popText;
+          card.appendChild(badge);
+        }
+
+        list.appendChild(card);
+      });
+    }
+
+    function adjustScore(teamId, delta) {
+      const team = state.teams.find(t => t.id === teamId);
+      if (!team) return;
+      team.score += delta;
+      playScoreClick(delta > 0);
+      renderScoreboard(teamId, delta > 0 ? `+${delta}` : `${delta}`);
+    }
+
+    // ==================== 9. 遊戲結束排行榜與慶祝動畫 ====================
+    function showLeaderboard() {
+      stopTimer();
+      showScreen('leaderboard');
+      playFanfareSound();
+      launchConfetti();
+
+      // 依分數由高到低排序
+      const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+      const topScore = sorted.length > 0 ? sorted[0].score : 0;
+      const winners = sorted.filter(t => t.score === topScore);
+
+      // 宣布第一名
+      const winnerNames = winners.map(w => w.name).join('、');
+      document.getElementById('winnerAnnouncement').textContent =
+        `🎉 第一名是：${winnerNames}（${topScore} 分）！`;
+
+      // 產生排行榜卡片（同分並列同一個名次）
+      const list = document.getElementById('leaderboardList');
+      list.innerHTML = '';
+
+      let currentRank = 1;
+      sorted.forEach((team, idx) => {
+        if (idx > 0 && team.score < sorted[idx - 1].score) {
+          currentRank = idx + 1;
+        }
+
+        let medal = `第 ${currentRank} 名`;
+        let cardStyle = 'bg-[#002145]/90 border-[#00FFFF]/40';
+        if (currentRank === 1) {
+          medal = '🥇 第 1 名';
+          cardStyle = 'bg-[#003b75] border-[#00FFFF] shadow-[0_0_20px_rgba(0,255,255,0.35)]';
+        } else if (currentRank === 2) {
+          medal = '🥈 第 2 名';
+          cardStyle = 'bg-[#002d5c] border-[#FFBFFF]';
+        } else if (currentRank === 3) {
+          medal = '🥉 第 3 名';
+          cardStyle = 'bg-[#002852] border-[#FFBFFF]/65';
+        }
+
+        const row = document.createElement('div');
+        row.className = `rounded-2xl px-4 sm:px-6 py-4 border-2 flex items-center justify-between gap-3 ${cardStyle}`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="text-base sm:text-xl font-black text-[#FFBFFF] shrink-0 min-w-[5.5rem]">
+              ${medal}
+            </span>
+            <span class="text-lg sm:text-2xl font-black text-white truncate">
+              ${escapeHtml(team.name)}
+            </span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-black text-[#00FFFF] shrink-0 tabular-nums">
+            ${team.score} <span class="text-sm text-white/80 font-bold">分</span>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    /** 慶祝彩紙特效（使用指定配色：#00FFFF、#FFBFFF、#FFFFFF） */
+    function launchConfetti() {
+      const colors = ['#00FFFF', '#FFBFFF', '#FFFFFF'];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        const size = Math.random() * 10 + 7;
+        piece.style.width = `${size}px`;
+        piece.style.height = `${size * 0.6}px`;
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.borderRadius = '3px';
+        piece.style.animationDuration = `${Math.random() * 2 + 2.2}s`;
+        piece.style.animationDelay = `${Math.random() * 0.6}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 4800);
+      }
+    }
+
+    function playAgainSameTeams() {
+      state.teams.forEach(t => { t.score = 0; });
+      prepareQuestionList();
+      showScreen('game');
+      loadQuestion(0);
+    }
+
+    function goToSetupScreen() {
+      stopTimer();
+      showScreen('setup');
+    }
+
+    // ==================== 10. 自訂確認視窗（不使用 alert / confirm） ====================
+    function openModal(emoji, title, message, onConfirm) {
+      document.getElementById('modalEmoji').textContent = emoji;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      const confirmBtn = document.getElementById('modalConfirmBtn');
+      confirmBtn.onclick = () => {
+        closeModal();
+        onConfirm();
+      };
+      document.getElementById('customModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('customModal').classList.add('hidden');
+    }
+
+    function confirmEndEarly() {
+      openModal(
+        '🏆',
+        '現在看排行榜嗎？',
+        '遊戲會現在結束，直接看大家的分數。',
+        () => showLeaderboard()
+      );
+    }
+
+    function confirmGoHome() {
+      openModal(
+        '🏠',
+        '要回設定畫面嗎？',
+        '現在的分數不會留下喔。',
+        () => goToSetupScreen()
+      );
+    }
+
+    // ==================== 工具函式 ====================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 初始化設定畫面
+    window.addEventListener('DOMContentLoaded', initSetup);
+  </script>
+</body>
+</html>
